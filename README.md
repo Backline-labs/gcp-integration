@@ -1,6 +1,6 @@
 # GCP Integration for Backline AI
 
-Scripts for integrating Backline AI with Google Cloud.
+Scripts for integrating Backline AI with Google Cloud. `--connection registry` (the default) serves the two registry connections; `--connection cloud` serves GCP Cloud.
 
 ## GCP Artifact Registry and GCP Package Registry (keyless)
 
@@ -29,3 +29,27 @@ It prints three values: the workload identity provider, the service account emai
 Packages or images in another project: grant `backline-reader` the **Artifact Registry Reader** role on that project too.
 
 Both scripts accept `--dry-run`, and the install script is safe to run again.
+
+## GCP Cloud (keyless)
+
+Grant Backline AI read-only access to how a project is configured, without creating a service account key. One connection covers one project; run the script once per project you connect.
+
+**Prerequisites:** as above, plus Role Administrator on the project (included in Owner) to create the custom role.
+
+```bash
+cd scripts/gcp
+
+./install_gcp_integration.sh --connection cloud --project <project-id> --external-id <id-you-choose>
+
+./cleanup_gcp_integration.sh --connection cloud --project <project-id>
+```
+
+The install script creates, separate from the registry connection's:
+
+- a service account, `backline-cloud-reader`, with Google's read-only roles Browser, Cloud Run Viewer, Cloud SQL Viewer, Cloud KMS Viewer, Storage Bucket Viewer, Role Viewer and Kubernetes Engine Cluster Viewer on the project, and a custom role, `backlineCloudReader`, of read permissions none of those cover (GKE workloads, networks, load balancers, firewalls, Cloud Armor, Identity-Aware Proxy settings, VMs and disks, Cloud Functions, log sinks, access policies);
+- a trust rule, `backline-cloud-aws`, in the same workload identity pool, that accepts Backline's AWS role only when it presents your external ID;
+- a binding that lets only that one identity act as the service account.
+
+**What Backline can read.** Configuration, including the environment variables of running workloads (GKE, Cloud Run) and VM metadata (startup scripts, SSH public keys), which can carry secrets. Never bucket contents, log entries, database rows, Secret Manager values, or Kubernetes Secrets and ConfigMaps, and it cannot decrypt with your keys or change anything.
+
+It prints four values: the project ID, the workload identity provider, the service account email and your external ID. Enter them in Backline under **Integrations > GCP Cloud**.
