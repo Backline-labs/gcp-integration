@@ -56,6 +56,8 @@ readonly CLOUD_ROLE_PERMISSIONS=(
     compute.regionBackendServices.list
     compute.regionFirewallPolicies.get
     compute.regionFirewallPolicies.list
+    compute.regionNetworkEndpointGroups.get
+    compute.regionNetworkEndpointGroups.list
     compute.regionSecurityPolicies.get
     compute.regionSecurityPolicies.list
     compute.regionTargetHttpProxies.get
